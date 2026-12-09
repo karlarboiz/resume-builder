@@ -49,7 +49,7 @@ model Resume {
   lineHeight        Float            @default(1.45)
   content           Json
   jobDescription    String?          @db.Text
-  isPublic          Boolean          @default(true)
+  isPublic          Boolean          @default(false)
   sharePasswordHash String?
   viewCount         Int              @default(0)
   user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)

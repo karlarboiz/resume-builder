@@ -619,10 +619,10 @@ function ShareForm({
   const link = typeof window === "undefined" ? `/v/${resume.slug}` : `${window.location.origin}/v/${resume.slug}`
   return (
     <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
-      <p className="text-sm font-medium">Public link</p>
+      <p className="text-sm font-medium">Share</p>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={resume.isPublic} onChange={(event) => setResume({ ...resume, isPublic: event.target.checked })} />
-        Anyone with the link can view this resume
+        Private until you share. Turning this on publishes /v/{resume.slug}
       </label>
       <label className="block text-sm">Slug
         <Input className="mt-1" value={resume.slug} onChange={(event) => setResume({ ...resume, slug: event.target.value })} />

@@ -143,6 +143,7 @@ export async function createResumeForUser(user: {
       userId: user.id,
       title,
       slug,
+      isPublic: false,
       content: content as Prisma.InputJsonValue,
     },
   })
