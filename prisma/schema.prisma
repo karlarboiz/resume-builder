@@ -48,7 +48,7 @@ model Resume {
   fontPairing       String           @default("modern")
   lineHeight        Float            @default(1.45)
   content           Json
-  isPublic          Boolean          @default(true)
+  isPublic          Boolean          @default(false)
   sharePasswordHash String?
   viewCount         Int              @default(0)
   user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
