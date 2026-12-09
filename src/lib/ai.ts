@@ -4,6 +4,7 @@ import {
   importedContentHasSubstance,
 } from "@/lib/import-resume"
 import {
+  JOB_DESCRIPTION_MAX,
   preserveSectionIds,
   sectionSchema,
   type ResumeContent,
@@ -65,6 +66,7 @@ export async function improveSection(input: {
   section: ResumeSection
   promptText: string
   jobTarget: string[]
+  jobDescription?: string
 }) {
   const key = process.env.OPENAI_API_KEY
   if (!key) {
@@ -73,6 +75,8 @@ export async function improveSection(input: {
       mode: "local" as const,
     }
   }
+
+  const jobDescription = (input.jobDescription ?? "").trim().slice(0, JOB_DESCRIPTION_MAX)
 
   const { default: OpenAI } = await import("openai")
   const client = new OpenAI({ apiKey: key })
@@ -88,11 +92,15 @@ export async function improveSection(input: {
           "Return JSON only: {\"section\": <same shape as the input section>}.",
           "Preserve every id.",
           "Do not invent employers, schools, dates, credentials, or metrics.",
+          "Do not add facts that appear only in the job description.",
           "If the user asks for numbers that are not in the source, use a bracket placeholder such as [metric] instead of fabricating a figure.",
           "Keep the section truthful, specific, and easy to scan.",
           input.jobTarget.length
             ? `Target roles: ${input.jobTarget.join(", ")}.`
             : "No target role was provided.",
+          jobDescription
+            ? `Job description: ${jobDescription}`
+            : "No job description was provided.",
         ].join(" "),
       },
       {

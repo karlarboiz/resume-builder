@@ -45,6 +45,7 @@ async function EditorContent({ params }: { params: Promise<{ resumeId: string }>
     fontPairing,
     lineHeight: resume.lineHeight,
     isPublic: resume.isPublic,
+    jobDescription: resume.jobDescription ?? "",
     hasPassword: Boolean(resume.sharePasswordHash),
     content: content.data,
     targetJobs: user.targetJobs,

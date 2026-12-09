@@ -148,6 +148,32 @@ export async function createResumeForUser(user: {
   })
 }
 
+const COPY_TITLE_PREFIX = "Copy of "
+
+export async function duplicateResumeForUser(userId: string, resumeId: string) {
+  const existing = await prisma.resume.findFirst({ where: { id: resumeId, userId } })
+  if (!existing) return null
+
+  const title = (
+    existing.title.startsWith(COPY_TITLE_PREFIX) ? existing.title : `${COPY_TITLE_PREFIX}${existing.title}`
+  ).slice(0, 120)
+  const slug = await uniqueSlug(title)
+  return prisma.resume.create({
+    data: {
+      userId,
+      title,
+      slug,
+      templateId: existing.templateId,
+      accentColor: existing.accentColor,
+      fontPairing: existing.fontPairing,
+      lineHeight: existing.lineHeight,
+      content: existing.content as Prisma.InputJsonValue,
+      jobDescription: existing.jobDescription,
+      isPublic: false,
+    },
+  })
+}
+
 export async function createImportedResume(userId: string, content: ResumeContent) {
   const parsed = resumeContentSchema.parse(content)
   const fullName = parsed.basics.fullName.trim() || "Imported resume"
@@ -186,6 +212,7 @@ export async function saveResume(
     fontPairing: input.fontPairing,
     lineHeight: input.lineHeight,
     isPublic: input.isPublic,
+    jobDescription: input.jobDescription.trim() ? input.jobDescription.trim() : null,
     content: content as Prisma.InputJsonValue,
     ...passwordData,
   }
