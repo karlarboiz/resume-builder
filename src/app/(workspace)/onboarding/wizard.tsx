@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { ImportResumeButton } from "@/components/import-resume-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { INDUSTRIES, SKILL_SUGGESTIONS, roleSuggestions, type OnboardingCategory } from "@/lib/skills"
@@ -85,6 +86,10 @@ export function OnboardingWizard({
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+        <p className="text-sm text-ink/70">Start from a PDF or Word resume instead of a blank one.</p>
+        <ImportResumeButton />
+      </div>
       <p className="text-xs uppercase tracking-[0.16em] text-pine">Step {step + 1} of 3</p>
       <h1 className="mt-2 font-serif text-4xl">{["About you", "Skills", "Target roles"][step]}</h1>
       {step === 0 ? (
