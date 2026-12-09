@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/db"
+import { notifyInquiryOwner } from "@/lib/inquiry-mail"
 import { getCurrentUser } from "@/lib/session"
 import { safeEqual, shareCookieName, signValue } from "@/lib/share"
 
@@ -19,7 +20,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Add your name, a valid email, and a message." }, { status: 400 })
   }
 
-  const resume = await prisma.resume.findUnique({ where: { slug: parsed.data.slug } })
+  const resume = await prisma.resume.findUnique({
+    where: { slug: parsed.data.slug },
+    include: { user: { select: { email: true } } },
+  })
   if (!resume || !resume.isPublic) {
     return NextResponse.json({ error: "This resume is not accepting messages." }, { status: 404 })
   }
@@ -44,6 +48,18 @@ export async function POST(request: Request) {
       message: parsed.data.message,
     },
   })
+
+  try {
+    await notifyInquiryOwner({
+      ownerEmail: resume.user.email,
+      resumeTitle: resume.title,
+      senderName: parsed.data.name,
+      senderEmail: parsed.data.email,
+      message: parsed.data.message,
+    })
+  } catch (error) {
+    console.error("Inquiry saved, but emailing the owner failed.", error)
+  }
 
   return NextResponse.json({
     ok: true,
