@@ -10,13 +10,14 @@ import {
 import { GripVertical, Plus, Trash2 } from "lucide-react"
 import { SectionAgent } from "@/components/editor/section-agent"
 import { SkillCanvas, applySkillDrag } from "@/components/editor/skill-canvas"
-import { ResumeTemplate } from "@/components/templates"
+import { PagedResume } from "@/components/templates/paged-resume"
 import { Button } from "@/components/ui/button"
 import { Input, Textarea } from "@/components/ui/input"
 import { missingSkills } from "@/lib/skills"
 import { newId } from "@/lib/utils"
 import {
   FONT_PAIRINGS,
+  JOB_DESCRIPTION_MAX,
   TEMPLATES,
   emptySkill,
   sectionTitle,
@@ -38,6 +39,7 @@ export type EditorResume = {
   fontPairing: (typeof FONT_PAIRINGS)[number]
   lineHeight: number
   isPublic: boolean
+  jobDescription: string
   hasPassword: boolean
   content: ResumeContent
   targetJobs: string[]
@@ -53,7 +55,6 @@ export function ResumeEditor({ initial }: { initial: EditorResume }) {
   const [password, setPassword] = useState("")
   const [exportError, setExportError] = useState("")
   const [pages, setPages] = useState(1)
-  const previewRef = useRef<HTMLDivElement>(null)
   const skipSave = useRef(true)
 
   const snapshot = useMemo(
@@ -66,6 +67,7 @@ export function ResumeEditor({ initial }: { initial: EditorResume }) {
         fontPairing: resume.fontPairing,
         lineHeight: resume.lineHeight,
         isPublic: resume.isPublic,
+        jobDescription: resume.jobDescription,
         content: resume.content,
         targetJobs: resume.targetJobs,
       }),
@@ -85,20 +87,6 @@ export function ResumeEditor({ initial }: { initial: EditorResume }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot])
 
-  useEffect(() => {
-    const node = previewRef.current
-    if (!node) return
-    const measure = () => {
-      const width = node.clientWidth || 1
-      const pageHeight = width * (297 / 210)
-      setPages(Math.max(1, Math.ceil(node.scrollHeight / pageHeight)))
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [snapshot, pane])
-
   async function persist(extra?: { password?: string | null }) {
     setStatus("saving")
     setError("")
@@ -111,6 +99,7 @@ export function ResumeEditor({ initial }: { initial: EditorResume }) {
       fontPairing: resume.fontPairing,
       lineHeight: resume.lineHeight,
       isPublic: resume.isPublic,
+      jobDescription: resume.jobDescription,
       content: resume.content,
       ...extra,
     }
@@ -135,10 +124,11 @@ export function ResumeEditor({ initial }: { initial: EditorResume }) {
     if (!resumeResponse.ok) {
       setStatus("error")
       setError(data.error || "Save failed.")
-      return
+      return false
     }
     setResume((current) => ({ ...current, slug: data.slug || current.slug, hasPassword: extra?.password === null ? false : extra?.password ? true : current.hasPassword }))
     setStatus("saved")
+    return true
   }
 
   function patchContent(content: ResumeContent) {
@@ -233,6 +223,18 @@ export function ResumeEditor({ initial }: { initial: EditorResume }) {
           <div className={pane === "edit" ? "space-y-6 px-4 py-4" : "hidden space-y-6 px-4 py-4 lg:block"}>
             <BasicsForm resume={resume} setResume={setResume} />
             <ThemeForm resume={resume} setResume={setResume} />
+            <div className="space-y-2 rounded-2xl border border-line bg-card p-3">
+              <label className="block text-sm">Job description
+                <Textarea
+                  className="mt-1"
+                  maxLength={JOB_DESCRIPTION_MAX}
+                  value={resume.jobDescription}
+                  onChange={(event) => setResume({ ...resume, jobDescription: event.target.value })}
+                  placeholder="Paste the posting for this copy."
+                />
+              </label>
+              <p className="text-xs text-ink/60">Rewrites use this posting and must not invent facts.</p>
+            </div>
             <Droppable droppableId="sections" type="SECTION">
               {(provided) => (
                 <div ref={provided.innerRef} {...provided.droppableProps} className="space-y-4">
@@ -246,7 +248,14 @@ export function ResumeEditor({ initial }: { initial: EditorResume }) {
                             </button>
                             <h2 className="font-medium">{sectionTitle(section)}</h2>
                             <div className="ml-auto">
-                              <SectionAgent section={section} jobTarget={resume.targetJobs} onAccept={replaceSection} />
+                              <SectionAgent
+                                section={section}
+                                jobTarget={resume.targetJobs}
+                                jobDescription={resume.jobDescription}
+                                resumeId={resume.id}
+                                onBeforeImprove={() => persist()}
+                                onAccept={replaceSection}
+                              />
                             </div>
                             {section.type === "custom" ? (
                               <button type="button" aria-label="Remove section" onClick={() => patchContent({ ...resume.content, sections: resume.content.sections.filter((item) => item.id !== section.id) })}>
@@ -291,16 +300,21 @@ export function ResumeEditor({ initial }: { initial: EditorResume }) {
           <div className={pane === "preview" ? "bg-[#ebe4d6] px-4 py-6" : "hidden bg-[#ebe4d6] px-4 py-6 lg:block"}>
             <div className="sticky top-4">
               <p className="mb-3 text-center text-xs text-ink/60">
-                About {pages} page{pages === 1 ? "" : "s"} when exported. Entries stay intact across page breaks.
+                {pages} page{pages === 1 ? "" : "s"} when exported. Entries stay intact across page breaks.
               </p>
-              <div ref={previewRef}>
-                <ResumeTemplate
+              {!resume.content.basics.showContact ? (
+                <p className="mb-3 text-center text-xs text-[#8a5a12]">
+                  Email and phone are hidden on the public link.
+                </p>
+              ) : null}
+              <div className="overflow-x-auto">
+                <PagedResume
                   templateId={resume.templateId}
                   content={resume.content}
                   accentColor={resume.accentColor}
                   fontPairing={resume.fontPairing}
                   lineHeight={resume.lineHeight}
-                  previewMode
+                  onPages={setPages}
                 />
               </div>
             </div>

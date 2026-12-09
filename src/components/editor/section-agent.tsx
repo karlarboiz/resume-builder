@@ -33,10 +33,16 @@ declare global {
 export function SectionAgent({
   section,
   jobTarget,
+  jobDescription,
+  resumeId,
+  onBeforeImprove,
   onAccept,
 }: {
   section: ResumeSection
   jobTarget: string[]
+  jobDescription: string
+  resumeId: string
+  onBeforeImprove?: () => Promise<boolean>
   onAccept: (section: ResumeSection) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -56,6 +62,13 @@ export function SectionAgent({
     }
     setPending(true)
     try {
+      if (onBeforeImprove) {
+        const saved = await onBeforeImprove()
+        if (!saved) {
+          setError("Save the resume before rewriting this section.")
+          return
+        }
+      }
       const response = await fetch("/api/ai/improve-section", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -64,6 +77,8 @@ export function SectionAgent({
           currentContent: section,
           promptText: nextPrompt,
           jobTarget,
+          jobDescription,
+          resumeId,
         }),
       })
       const data = await response.json()

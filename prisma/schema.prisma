@@ -48,6 +48,7 @@ model Resume {
   fontPairing       String           @default("modern")
   lineHeight        Float            @default(1.45)
   content           Json
+  jobDescription    String?          @db.Text
   isPublic          Boolean          @default(false)
   sharePasswordHash String?
   viewCount         Int              @default(0)
