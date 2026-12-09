@@ -10,6 +10,7 @@ export const TEMPLATE_IDS = [
   "compact-single-page",
 ] as const
 export const FONT_PAIRINGS = ["modern", "editorial", "technical"] as const
+export const JOB_DESCRIPTION_MAX = 8000
 
 export const skillItemSchema = z.object({
   id: z.string().min(1),
@@ -107,6 +108,7 @@ export const resumeSettingsSchema = z.object({
   fontPairing: z.enum(FONT_PAIRINGS),
   lineHeight: z.number().min(1.1).max(1.8),
   isPublic: z.boolean(),
+  jobDescription: z.string().trim().max(JOB_DESCRIPTION_MAX).default(""),
   content: resumeContentSchema,
   password: z.string().max(80).nullable().optional(),
 })

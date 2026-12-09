@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { createResumeAction, deleteResumeAction } from "@/app/(workspace)/actions"
+import { createResumeAction, deleteResumeAction, duplicateResumeAction } from "@/app/(workspace)/actions"
 import { Button } from "@/components/ui/button"
 import { TEMPLATES } from "@/lib/resume"
 
@@ -98,6 +98,10 @@ export function DashboardHome({ initial }: { initial: DashboardResume[] }) {
                   </div>
                   <div className="flex gap-2">
                     <Link href={`/editor/${resume.id}`} className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm text-paper">Edit</Link>
+                    <form action={duplicateResumeAction}>
+                      <input type="hidden" name="id" value={resume.id} />
+                      <Button type="submit" variant="secondary" size="sm">Duplicate</Button>
+                    </form>
                     <form action={deleteResumeAction} onSubmit={(event) => { if (!confirm("Delete this resume?")) event.preventDefault() }}>
                       <input type="hidden" name="id" value={resume.id} />
                       <Button type="submit" variant="danger" size="sm">Delete</Button>
