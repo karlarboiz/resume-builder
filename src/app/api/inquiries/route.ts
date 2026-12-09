@@ -1,7 +1,10 @@
+import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/db"
 import { notifyInquiryOwner } from "@/lib/inquiry-mail"
+import { getCurrentUser } from "@/lib/session"
+import { safeEqual, shareCookieName, signValue } from "@/lib/share"
 
 const payloadSchema = z.object({
   slug: z.string().min(1),
@@ -23,6 +26,18 @@ export async function POST(request: Request) {
   })
   if (!resume || !resume.isPublic) {
     return NextResponse.json({ error: "This resume is not accepting messages." }, { status: 404 })
+  }
+
+  if (resume.sharePasswordHash) {
+    const user = await getCurrentUser()
+    const isOwner = user?.id === resume.userId
+    if (!isOwner) {
+      const cookieStore = await cookies()
+      const token = cookieStore.get(shareCookieName(resume.id))?.value || ""
+      if (!safeEqual(token, signValue("share", resume.id))) {
+        return NextResponse.json({ error: "This link is password protected." }, { status: 401 })
+      }
+    }
   }
 
   await prisma.inquiry.create({

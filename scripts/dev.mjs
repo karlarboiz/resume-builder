@@ -27,6 +27,7 @@ function portOpen(targetPort) {
 function run(command, args) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { stdio: "inherit", env: process.env })
+    child.on("error", reject)
     child.on("exit", (code) => {
       if (code === 0) resolve()
       else reject(new Error(`${command} ${args.join(" ")} exited ${code}`))
@@ -68,11 +69,19 @@ process.env.APP_URL ||= "http://localhost:3000"
 process.env.AUTH_URL ||= process.env.APP_URL
 process.env.AUTH_TRUST_HOST ||= "true"
 
-await run("npx", ["prisma", "db", "push"])
+const node = process.execPath
+const prismaCli = path.join("node_modules", "prisma", "build", "index.js")
+const nextCli = path.join("node_modules", "next", "dist", "bin", "next")
 
-const next = spawn("npx", ["next", "dev", "--port", "3000"], {
+await run(node, [prismaCli, "db", "push"])
+
+const next = spawn(node, [nextCli, "dev", "--port", "3000"], {
   stdio: "inherit",
   env: process.env,
+})
+next.on("error", (error) => {
+  console.error(error)
+  process.exit(1)
 })
 
 function stop(signal) {

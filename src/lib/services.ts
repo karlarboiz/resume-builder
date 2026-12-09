@@ -148,6 +148,23 @@ export async function createResumeForUser(user: {
   })
 }
 
+export async function createImportedResume(userId: string, content: ResumeContent) {
+  const parsed = resumeContentSchema.parse(content)
+  const fullName = parsed.basics.fullName.trim() || "Imported resume"
+  const headline = parsed.basics.headline.trim()
+  const title = (headline ? `${fullName} — ${headline}` : fullName).slice(0, 120)
+  const slug = await uniqueSlug(`${fullName} imported`)
+  return prisma.resume.create({
+    data: {
+      userId,
+      title,
+      slug,
+      isPublic: false,
+      content: parsed as Prisma.InputJsonValue,
+    },
+  })
+}
+
 export async function saveResume(
   userId: string,
   input: z.infer<typeof resumeSettingsSchema> & { id?: string },
