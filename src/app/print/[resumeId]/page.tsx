@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { ResumeTemplate } from "@/components/templates"
+import { PagedResume } from "@/components/templates/paged-resume"
 import { prisma } from "@/lib/db"
 import { parseContent } from "@/lib/services"
 import { printToken, safeEqual } from "@/lib/share"
@@ -36,12 +36,13 @@ async function PrintSheet({
   const content = parseContent(resume.content)
   return (
     <main className="bg-white">
-      <ResumeTemplate
+      <PagedResume
         templateId={resume.templateId}
         content={content}
         accentColor={resume.accentColor}
         fontPairing={resume.fontPairing}
         lineHeight={resume.lineHeight}
+        signalReady
       />
     </main>
   )
