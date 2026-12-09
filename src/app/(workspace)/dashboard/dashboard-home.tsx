@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { createResumeAction, deleteResumeAction, duplicateResumeAction } from "@/app/(workspace)/actions"
+import { ImportResumeButton } from "@/components/import-resume-button"
 import { Button } from "@/components/ui/button"
 import { TEMPLATES } from "@/lib/resume"
 
@@ -74,13 +75,16 @@ export function DashboardHome({ initial }: { initial: DashboardResume[] }) {
           <h1 className="font-serif text-4xl">Your resumes</h1>
           <p className="mt-2 text-sm text-ink/70">Views, reading time, and messages refresh every few seconds.</p>
         </div>
-        <form action={createResumeAction}>
-          <Button type="submit">New resume</Button>
-        </form>
+        <div className="flex flex-wrap items-start justify-end gap-2">
+          <ImportResumeButton />
+          <form action={createResumeAction}>
+            <Button type="submit">New resume</Button>
+          </form>
+        </div>
       </div>
       {resumes.length === 0 ? (
         <p className="mt-10 rounded-2xl border border-dashed border-line bg-card p-6 text-sm">
-          No resumes yet. Create one from your saved profile.
+          No resumes yet. Create one from your saved profile, or import a PDF or Word file.
         </p>
       ) : (
         <div className="mt-8 space-y-4">

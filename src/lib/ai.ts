@@ -1,7 +1,13 @@
 import {
+  contentFromPlainText,
+  coerceImportedContent,
+  importedContentHasSubstance,
+} from "@/lib/import-resume"
+import {
   JOB_DESCRIPTION_MAX,
   preserveSectionIds,
   sectionSchema,
+  type ResumeContent,
   type ResumeSection,
 } from "@/lib/resume"
 
@@ -133,4 +139,58 @@ export async function transcribeAudio(file: File) {
     model: "whisper-1",
   })
   return result.text
+}
+
+const IMPORT_INSTRUCTIONS = [
+  "You convert resume plain text into JSON for an editor.",
+  "Return one JSON object with keys basics and sections.",
+  "basics fields: fullName, headline, email, phone, location, portfolioUrl, linkedinUrl, showContact (boolean).",
+  "sections is an array. Each section has a string id and a type.",
+  'summary: {"id","type":"summary","text"}.',
+  'experience: {"id","type":"experience","items":[{"id","role","company","location","start","end","current","bullets"}]}.',
+  'education: {"id","type":"education","items":[{"id","school","degree","location","start","end","details"}]}.',
+  'projects: {"id","type":"projects","items":[{"id","name","url","bullets"}]}.',
+  'skills: {"id","type":"skills","items":[{"id","name","category","showProficiency","indicator","level","years"}]}.',
+  "category is one of Languages, Frameworks, Tools, Domain, Soft.",
+  "Unless the source states a proficiency, set showProficiency false, indicator \"bars\", level 3, and years 1.",
+  'custom: {"id","type":"custom","title","items": string[]} for leftover lists such as certifications.',
+  "Do not invent employers, schools, job titles, dates, credentials, or metrics that are not in the source.",
+  "When a fact is missing, use an empty string or omit that item.",
+  "Copy wording from the source. Do not add numbers.",
+  "Include at least one section.",
+].join(" ")
+
+async function structureWithModel(text: string, key: string) {
+  const { default: OpenAI } = await import("openai")
+  const client = new OpenAI({ apiKey: key })
+  const completion = await client.chat.completions.create({
+    model: "gpt-4o",
+    response_format: { type: "json_object" },
+    temperature: 0,
+    messages: [
+      { role: "system", content: IMPORT_INSTRUCTIONS },
+      { role: "user", content: text },
+    ],
+  })
+  const raw = completion.choices[0]?.message?.content
+  if (!raw) return null
+  try {
+    return coerceImportedContent(JSON.parse(raw) as unknown)
+  } catch {
+    return null
+  }
+}
+
+export async function resumeContentFromExtractedText(text: string): Promise<ResumeContent> {
+  const bounded = text.trim()
+  const key = process.env.OPENAI_API_KEY
+  if (key && bounded) {
+    try {
+      const structured = await structureWithModel(bounded.slice(0, 40_000), key)
+      if (structured && importedContentHasSubstance(structured)) return structured
+    } catch {
+      // A missing or failing model still leaves the extracted text to import locally.
+    }
+  }
+  return contentFromPlainText(bounded)
 }
